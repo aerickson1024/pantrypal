@@ -208,26 +208,24 @@ export class App implements OnDestroy, OnInit {
   });
   protected readonly filteredPantryGrandTotal = computed(() =>
     this.filteredPantryItems().reduce((total, item) => total + item.totalSpent, 0));
-  protected readonly filteredPantryPurchaseSpanDays = computed(() => {
-    const items = this.filteredPantryItems();
-    const fromDate = this.pantryFromDate();
-    let oldestDate: string | null = fromDate || null;
-    let newestDate: string | null = null;
-    for (const item of items) {
-      if (!fromDate && (oldestDate === null || item.oldestPurchaseDate < oldestDate)) {
-        oldestDate = item.oldestPurchaseDate;
-      }
-      if (newestDate === null || item.newestPurchaseDate > newestDate) {
-        newestDate = item.newestPurchaseDate;
-      }
+  protected readonly filteredPantryElapsedDays = computed(() => {
+    const today = new Date();
+    const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const toDate = this.pantryToDate();
+    const endKey = toDate && toDate < todayKey ? toDate : todayKey;
+
+    let startKey = this.pantryFromDate();
+    if (!startKey) {
+      startKey = this.filteredPantryItems().map(item => item.oldestPurchaseDate).sort()[0] ?? '';
     }
 
-    return oldestDate && newestDate
-      ? (Date.parse(newestDate) - Date.parse(oldestDate)) / 86400000
-      : null;
+    if (!startKey || endKey < startKey) {
+      return null;
+    }
+    return (Date.parse(endKey) - Date.parse(startKey)) / 86400000 + 1;
   });
   protected readonly filteredPantryDailySpend = computed(() => {
-    const days = this.filteredPantryPurchaseSpanDays();
+    const days = this.filteredPantryElapsedDays();
     return days !== null && days > 0 ? this.filteredPantryGrandTotal() / days : 0;
   });
   protected readonly filteredPantryMonthlySpend = computed(() => {
